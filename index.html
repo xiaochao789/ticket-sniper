@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>抢购系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:#0f0f23;color:#e0e0e0;min-height:100vh}
+.container{max-width:1200px;margin:0 auto;padding:20px}
+h1{text-align:center;color:#00d4ff;font-size:28px;margin-bottom:20px;text-shadow:0 0 20px rgba(0,212,255,.3)}
+.panel{background:#1a1a3e;border:1px solid #2a2a5e;border-radius:12px;padding:20px;margin-bottom:16px}
+.panel-title{font-size:16px;color:#00d4ff;margin-bottom:12px;font-weight:bold;display:flex;align-items:center;gap:8px}
+.panel-title .step{background:#00d4ff;color:#0f0f23;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold}
+.btn{padding:8px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:bold;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,#00d4ff,#0099cc);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(0,212,255,.4)}
+.btn-danger{background:linear-gradient(135deg,#ff4444,#cc0000);color:#fff;font-size:20px;padding:16px 60px}
+.btn-danger:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(255,68,68,.5)}
+.btn-danger:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-stop{background:linear-gradient(135deg,#ff9900,#cc7700);color:#fff;font-size:20px;padding:16px 60px}
+.btn-stop:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(255,153,0,.5)}
+.btn-sm{padding:5px 12px;font-size:12px}
+input[type=text]{background:#0f0f23;border:1px solid #2a2a5e;color:#e0e0e0;padding:8px 12px;border-radius:6px;font-size:14px;outline:none;transition:border-color .2s}
+input:focus{border-color:#00d4ff}
+.search-box{display:flex;gap:8px}
+.search-box input{flex:1}
+.accounts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:300px;overflow-y:auto}
+.account-card{background:#0f0f23;border:1px solid #2a2a5e;border-radius:8px;padding:10px;font-size:13px}
+.account-card.no-owner{border-color:#ff4444;background:#1a0f0f}
+.account-card .name{color:#00d4ff;font-weight:bold}
+.account-card .owner{color:#888;font-size:12px;margin-top:4px}
+.activity-list{max-height:400px;overflow-y:auto}
+.activity-item{background:#0f0f23;border:1px solid #2a2a5e;border-radius:8px;padding:12px;margin-bottom:8px;cursor:pointer;transition:all .2s}
+.activity-item:hover{border-color:#00d4ff;background:#1a1a3e}
+.activity-item.selected{border-color:#00d4ff;background:#0a2a3e;box-shadow:0 0 10px rgba(0,212,255,.2)}
+.activity-item .title{font-weight:bold;color:#fff;margin-bottom:4px}
+.activity-item .info{color:#888;font-size:12px}
+.snipe-section{text-align:center;padding:30px}
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;margin-top:16px}
+.result-card{border-radius:8px;padding:12px;font-size:13px}
+.result-card.success{background:#0a2a1e;border:1px solid #00cc66}
+.result-card.fail{background:#1a0f0f;border:1px solid #ff4444}
+.result-card .r-name{font-weight:bold;margin-bottom:4px}
+.result-card .r-time{color:#888;font-size:12px}
+.result-card .r-msg{color:#aaa;font-size:11px;margin-top:4px;word-break:break-all;max-height:60px;overflow-y:auto}
+.status-bar{background:#1a1a3e;border:1px solid #2a2a5e;border-radius:8px;padding:12px 16px;margin-bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;font-size:13px}
+.status-item{display:flex;flex-direction:column;align-items:center;gap:4px}
+.status-item .s-label{color:#888;font-size:11px}
+.status-item .s-value{font-weight:bold;font-size:14px}
+.s-ok{color:#00cc66}
+.s-warn{color:#ff9900}
+.s-err{color:#ff4444}
+.s-info{color:#00d4ff}
+.s-gray{color:#888}
+.loading{color:#00d4ff;font-style:italic}
+.summary{text-align:center;padding:10px;font-size:18px;margin-top:12px}
+.summary .s-ok-big{color:#00cc66;font-size:24px;font-weight:bold}
+.summary .s-fail-big{color:#ff4444;font-size:24px;font-weight:bold}
+.poll-status{background:#0f0f23;border:1px solid #2a2a5e;border-radius:8px;padding:16px;margin-top:12px;text-align:center}
+.poll-count{font-size:36px;color:#00d4ff;font-weight:bold;font-family:monospace}
+.poll-label{color:#888;font-size:13px;margin-top:4px}
+.pulse{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.config-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;justify-content:center}
+.config-row label{color:#888;font-size:13px}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:#0f0f23}
+::-webkit-scrollbar-thumb{background:#2a2a5e;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>抢购系统</h1>
+
+<!-- 状态栏 -->
+<div class="status-bar">
+  <div class="status-item">
+    <span class="s-label">账号</span>
+    <span class="s-value" id="stAccounts"><span class="s-gray">加载中...</span></span>
+  </div>
+  <div class="status-item">
+    <span class="s-label">连接</span>
+    <span class="s-value" id="stWarmup"><span class="s-warn">待预热</span></span>
+  </div>
+  <div class="status-item">
+    <span class="s-label">活动</span>
+    <span class="s-value" id="stActivity"><span class="s-gray">未选择</span></span>
+  </div>
+  <div class="status-item">
+    <span class="s-label">抢购</span>
+    <span class="s-value" id="stSnipe"><span class="s-gray">待命</span></span>
+  </div>
+</div>
+
+<!-- 搜索活动 -->
+<div class="panel">
+  <div class="panel-title"><span class="step">1</span> 搜索并选择活动</div>
+  <div class="search-box">
+    <input type="text" id="keyword" value="双脚" placeholder="输入活动关键词..." onkeydown="if(event.key==='Enter')searchActivity()">
+    <button class="btn btn-primary" onclick="searchActivity()">搜索</button>
+  </div>
+  <div id="activityList" class="activity-list" style="margin-top:12px"></div>
+</div>
+
+<!-- 账号列表 -->
+<div class="panel">
+  <div class="panel-title"><span class="step">2</span> 账号列表</div>
+  <div id="accountsGrid" class="accounts-grid"><div class="loading">自动加载中...</div></div>
+</div>
+
+<!-- 开抢 -->
+<div class="panel">
+  <div class="snipe-section">
+    <div class="config-row">
+      <label>票档关键词:</label>
+      <input type="text" id="ticketKeyword" value="VIP" style="width:120px" placeholder="如VIP、普通">
+      <span style="color:#666;font-size:12px">匹配票档名称中包含此关键词的票</span>
+    </div>
+    <div class="config-row">
+      <label>购票数量:</label>
+      <select id="buyCount" style="background:#0f0f23;border:1px solid #2a2a5e;color:#e0e0e0;padding:8px 12px;border-radius:6px;font-size:14px">
+        <option value="0" selected>最大数量</option>
+        <option value="1">1张</option>
+        <option value="2">2张</option>
+        <option value="3">3张</option>
+        <option value="4">4张</option>
+        <option value="5">5张</option>
+        <option value="6">6张</option>
+      </select>
+      <span style="color:#666;font-size:12px">0=使用票档最大可购数</span>
+    </div>
+    <div id="snipeBtnArea">
+      <button class="btn btn-primary btn-sm" onclick="warmup()" style="margin-bottom:16px">连接预热</button>
+      <br>
+      <button class="btn btn-danger" id="snipeBtn" onclick="startSnipe()" disabled>开 抢</button>
+    </div>
+    <div id="pollArea" style="display:none">
+      <div class="poll-status">
+        <div class="poll-label pulse" id="pollLabel">多线程并发轮询中，等待目标票档出现...</div>
+        <div class="poll-count" id="pollCount">0</div>
+        <div class="poll-label">轮询次数</div>
+        <div id="vipStatus" style="margin-top:8px"></div>
+      </div>
+      <button class="btn btn-stop" onclick="stopSnipe()" style="margin-top:16px">停 止</button>
+    </div>
+    <div id="resultsArea"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+let selectedActivityId = '';
+let selectedActivityName = '';
+let pollTimer = null;
+let accountsLoaded = false;
+let warmedUp = false;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSuccessSound() {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = 880;
+  gain.gain.value = 0.3;
+  osc.start();
+  osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+  osc.frequency.setValueAtTime(1100, audioCtx.currentTime + 0.1);
+  osc.frequency.setValueAtTime(1320, audioCtx.currentTime + 0.2);
+  gain.gain.setValueAtTime(0.3, audioCtx.currentTime + 0.3);
+  gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+  osc.stop(audioCtx.currentTime + 0.5);
+}
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+// ========== 账号 ==========
+async function loadAccounts() {
+  document.getElementById('stAccounts').innerHTML = '<span class="s-warn">加载中...</span>';
+  const d = await api('/api/accounts/load');
+  if (d.code !== 200) {
+    document.getElementById('stAccounts').innerHTML = '<span class="s-err">加载失败</span>';
+    return;
+  }
+  accountsLoaded = true;
+  const cnt = d.data.count;
+  const hasOwner = d.data.accounts.filter(a => a.hasOwner).length;
+  const noOwner = cnt - hasOwner;
+  let html = `<span class="s-ok">${cnt}个</span>`;
+  if (noOwner > 0) html += ` <span class="s-err">(${noOwner}个无观影人)</span>`;
+  document.getElementById('stAccounts').innerHTML = html;
+  renderAccounts(d.data.accounts);
+  checkReady();
+}
+
+function renderAccounts(accounts) {
+  const g = document.getElementById('accountsGrid');
+  g.innerHTML = accounts.map((a, i) =>
+    `<div class="account-card ${a.hasOwner ? '' : 'no-owner'}">
+      <div class="name">${i+1}. ${a.name || a.prefix}</div>
+      <div class="owner">${a.hasOwner ? '观影人: ' + a.ownerId.slice(-6) : '无观影人'}</div>
+    </div>`
+  ).join('');
+}
+
+// ========== 预热 ==========
+async function warmup() {
+  document.getElementById('stWarmup').innerHTML = '<span class="s-warn pulse">预热中...</span>';
+  const d = await api('/api/warmup');
+  if (d.code === 200) {
+    warmedUp = true;
+    document.getElementById('stWarmup').innerHTML = `<span class="s-ok">已预热(${d.data.count})</span>`;
+  } else {
+    document.getElementById('stWarmup').innerHTML = '<span class="s-err">预热失败</span>';
+  }
+}
+
+// ========== 搜索 ==========
+async function searchActivity() {
+  const kw = document.getElementById('keyword').value.trim();
+  if (!kw) return;
+  document.getElementById('activityList').innerHTML = '<div class="loading">搜索中...</div>';
+  const d = await api('/api/activity/search?keyword=' + encodeURIComponent(kw));
+
+  let list = [];
+  if (d.result && d.result.records) list = d.result.records;
+  else if (d.data && d.data.records) list = d.data.records;
+  else if (d.records) list = d.records;
+
+  if (list.length === 0) {
+    document.getElementById('activityList').innerHTML = '<div style="color:#888">未找到活动</div>';
+    return;
+  }
+
+  document.getElementById('activityList').innerHTML = list.map(a =>
+    `<div class="activity-item" onclick="selectActivity('${a.id}', this, '${(a.name||'').replace(/'/g,"\\'")}')">
+      <div class="title">${a.name || '未知活动'}</div>
+      <div class="info">${a.shopName || ''} | ${a.startTime || ''} ~ ${a.endTime || ''} | ${a.city || ''} | ¥${a.priceRange || ''}</div>
+    </div>`
+  ).join('');
+}
+
+function selectActivity(id, el, name) {
+  selectedActivityId = id;
+  selectedActivityName = name;
+  document.querySelectorAll('.activity-item').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+
+  // 截短显示
+  const short = name.length > 15 ? name.substring(0, 15) + '...' : name;
+  document.getElementById('stActivity').innerHTML = `<span class="s-ok">${short}</span>`;
+
+  // 重置抢购状态
+  document.getElementById('stSnipe').innerHTML = '<span class="s-gray">待命</span>';
+  document.getElementById('resultsArea').innerHTML = '';
+  warmedUp = false;
+  document.getElementById('stWarmup').innerHTML = '<span class="s-warn">待预热</span>';
+
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('snipeBtn').disabled = !(accountsLoaded && selectedActivityId);
+}
+
+// ========== 抢购 ==========
+async function startSnipe() {
+  if (!selectedActivityId) { alert('请先选择活动'); return; }
+
+  const ticketKw = document.getElementById('ticketKeyword').value.trim() || 'VIP';
+  const buyCount = parseInt(document.getElementById('buyCount').value) || 0;
+
+  document.getElementById('snipeBtnArea').style.display = 'none';
+  document.getElementById('pollArea').style.display = 'block';
+  document.getElementById('resultsArea').innerHTML = '';
+  document.getElementById('pollCount').textContent = '0';
+  document.getElementById('vipStatus').textContent = '';
+  document.getElementById('pollLabel').textContent = `多线程并发轮询中，等待"${ticketKw}"票档出现...`;
+  document.getElementById('stSnipe').innerHTML = '<span class="s-warn pulse">轮询中</span>';
+
+  const d = await api('/api/snipe', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ activityId: selectedActivityId, ticketKeyword: ticketKw, buyCount: buyCount })
+  });
+
+  if (d.code !== 200) {
+    alert(d.message);
+    resetSnipeUI();
+    return;
+  }
+
+  pollTimer = setInterval(checkStatus, 200);
+}
+
+async function checkStatus() {
+  try {
+    const d = await api('/api/snipe/status');
+    if (d.code !== 200) return;
+
+    const s = d.data;
+    document.getElementById('pollCount').textContent = s.pollCount;
+
+    if (s.vipFound && !s.finished) {
+      document.getElementById('vipStatus').innerHTML =
+        `<span style="color:#00cc66;font-size:16px;font-weight:bold">已发现: ${s.ticketName}，循环下单中...</span>`;
+      document.getElementById('stSnipe').innerHTML = '<span class="s-ok pulse">下单中</span>';
+    }
+
+    if (s.finished) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      showResults(s);
+      resetSnipeUI();
+      if (s.success > 0) {
+        const hasRealSuccess = s.results && s.results.some(r => r.success && !r.alreadyPaid);
+        if (hasRealSuccess) playSuccessSound();
+        document.getElementById('stSnipe').innerHTML = `<span class="s-ok">成功${s.success}个</span>`;
+      } else {
+        document.getElementById('stSnipe').innerHTML = '<span class="s-err">已停止</span>';
+      }
+    }
+  } catch(e) {}
+}
+
+function showResults(s) {
+  let html = `<div class="summary">
+    轮询 ${s.pollCount} 次 | 参与: ${s.total}个账号 |
+    票档: ${s.ticketName || '未知'} |
+    <span class="s-ok-big">成功 ${s.success}</span> /
+    <span class="s-fail-big">失败 ${s.total - s.success}</span>
+  </div>`;
+
+  if (s.skipped && s.skipped.length > 0) {
+    html += `<div style="color:#ff9900;text-align:center;margin:8px 0;font-size:13px">跳过(无观影人): ${s.skipped.join(', ')}</div>`;
+  }
+
+  html += '<div class="results-grid">';
+  if (s.results) {
+    s.results.sort((a, b) => b.success - a.success || a.timeCost - b.timeCost);
+    s.results.forEach(r => {
+      html += `<div class="result-card ${r.success ? 'success' : 'fail'}">
+        <div class="r-name">${r.success ? '✓' : '✗'} ${r.accountName}</div>
+        <div class="r-time">下单耗时: ${r.timeCost}ms</div>
+        <div class="r-msg">${r.message}</div>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  document.getElementById('resultsArea').innerHTML = html;
+}
+
+async function stopSnipe() {
+  await api('/api/snipe/stop');
+  clearInterval(pollTimer);
+  pollTimer = null;
+
+  // 等待后端所有goroutine退出并写入最终状态
+  let finalData = null;
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, 300));
+    try {
+      const d = await api('/api/snipe/status');
+      if (d.code === 200 && d.data) {
+        finalData = d.data;
+        if (d.data.finished) break;
+      }
+    } catch(e) {}
+  }
+
+  if (finalData) {
+    showResults(finalData);
+    if (finalData.success > 0) {
+      const hasRealSuccess = finalData.results && finalData.results.some(r => r.success && !r.alreadyPaid);
+      if (hasRealSuccess) playSuccessSound();
+      document.getElementById('stSnipe').innerHTML = `<span class="s-ok">成功${finalData.success}个</span>`;
+    } else {
+      document.getElementById('stSnipe').innerHTML = '<span class="s-err">已停止</span>';
+    }
+  } else {
+    document.getElementById('stSnipe').innerHTML = '<span class="s-err">已停止</span>';
+  }
+
+  resetSnipeUI();
+}
+
+function resetSnipeUI() {
+  document.getElementById('snipeBtnArea').style.display = 'block';
+  document.getElementById('pollArea').style.display = 'none';
+}
+
+// 页面加载自动加载账号
+window.onload = () => loadAccounts();
+</script>
+</body>
+</html>

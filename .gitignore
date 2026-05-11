@@ -1,0 +1,8 @@
+*.exe
+*.dll
+*.so
+*.dylib
+成功订单.txt
+账号token.txt
+.idea/
+.vscode/
